@@ -1,0 +1,1253 @@
+<!-- ... existing code ... -->
+    .compass-deg-label {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(251, 191, 36, 0.6);
+      color: #fcd34d;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    .swing-point-badge {
+      background: rgba(8, 47, 73, 0.92);
+      border: 1px solid rgba(34, 211, 238, 0.75);
+      color: #e0f2fe;
+      font-size: 10px;
+      line-height: 1.25;
+      padding: 2px 6px;
+      border-radius: 6px;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+    }
+    .swing-point-badge .sw-pt {
+      color: #38bdf8;
+      font-weight: 700;
+    }
+    .swing-point-badge .sw-dist {
+      color: #fbbf24;
+      font-weight: 700;
+    }
+    .swing-point-badge .sw-deg {
+      color: #34d399;
+      font-weight: 600;
+    }
+    .swing-row-active {
+      background: rgba(8, 145, 178, 0.28) !important;
+      border-left: 3px solid #22d3ee !important;
+    }
+
+    /* Drag & Drop Overlay */
+    #drop-overlay {
+      background: rgba(8, 47, 73, 0.82);
+      backdrop-filter: blur(6px);
+      border: 3px dashed #38bdf8;
+    }
+
+    /* Reference 2D Overlay */
+    #ref-overlay {
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Toast animations */
+    @keyframes toastSlideIn {
+      from { transform: translateY(16px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .toast-item {
+      animation: toastSlideIn 0.25s ease-out forwards;
+    }
+
+    /* Custom subtle scrollbar */
+    .cad-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .cad-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
+    .cad-scroll::-webkit-scrollbar-thumb { background: rgba(71, 85, 105, 0.8); border-radius: 9999px; }
+    .cad-scroll::-webkit-scrollbar-thumb:hover { background: rgba(56, 189, 248, 0.7); }
+
+    /* Toggle active state */
+<!-- ... existing code ... -->
+        <button id="btn-toggle-angles" class="toggle-btn active glass-panel px-2.5 py-1.5 rounded-lg text-[11px] font-medium flex items-center gap-1.5 transition hover:border-amber-400">
+          <span class="dot w-2 h-2 rounded-full bg-slate-500"></span>
+          <span>องศา (Angles)</span>
+        </button>
+
+        <button id="btn-toggle-compass" class="toggle-btn active glass-panel px-2.5 py-1.5 rounded-lg text-[11px] font-medium flex items-center gap-1.5 transition hover:border-emerald-400">
+          <span class="dot w-2 h-2 rounded-full bg-slate-500"></span>
+          <span>วงเข็มทิศ (Compass)</span>
+        </button>
+
+        <!-- Divider -->
+        <div class="w-px h-5 bg-slate-600/70 mx-0.5 hidden sm:block"></div>
+
+        <!-- Upload Button (Accepts all files) -->
+        <button id="btn-upload-file" class="glass-panel px-3 py-1.5 rounded-lg text-[11px] font-semibold flex items-center gap-1.5 transition border border-sky-500/60 bg-sky-950/60 text-sky-200 hover:bg-sky-800/70 hover:text-white shadow">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          <span>อัปโหลดไฟล์</span>
+        </button>
+        <input id="file-upload-input" type="file" multiple class="hidden" accept=".json,.html,.htm,.pdf,.png,.jpg,.jpeg,.webp,.svg,.bmp,.gif,.txt,.csv,*/*" />
+      <!-- Tab: Swing & Angles -->
+      <div id="tab-swing" class="tab-content hidden space-y-2.5">
+        <div class="bg-cyan-950/40 border border-cyan-700/50 rounded-lg p-2.5 text-[10.5px] text-cyan-200 leading-relaxed">
+          ตารางระยะสวิง (Swing Radius) และองศา (Azimuth / Joint°) ทุกจุดตามแบบ <span class="font-mono text-white">T106007-2415</span><br>
+          คลิกที่แถวเพื่อโฟกัสกล้องและไฮไลต์เส้นระยะสวิง/มุมต่อ 90° บนโมเดล 3D
+        </div>
+        <div id="swing-info-card" class="hidden bg-slate-800/90 border border-cyan-500/70 rounded-xl p-2.5 text-[11px] space-y-1 shadow-lg">
+          <div class="flex items-center justify-between">
+            <span id="sw-card-title" class="font-bold text-cyan-300">-</span>
+            <span id="sw-card-weld" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-900/70 text-amber-200 border border-amber-600/50">-</span>
+          </div>
+          <div id="sw-card-coords" class="font-mono text-[10.5px] text-slate-200">-</div>
+          <div id="sw-card-detail" class="text-[10.5px] text-slate-300">-</div>
+        </div>
+        <div class="overflow-x-auto rounded-lg border border-slate-700/80">
+          <table class="w-full text-[10.5px] border-collapse">
+            <thead>
+              <tr class="bg-slate-800 text-slate-300 text-left">
+                <th class="p-1.5 border-b border-slate-700">จุด (Pt)</th>
+                <th class="p-1.5 border-b border-slate-700">ระดับ (EL)</th>
+                <th class="p-1.5 border-b border-slate-700 text-right">ระยะสวิง (mm)</th>
+                <th class="p-1.5 border-b border-slate-700">ทิศ/องศา</th>
+                <th class="p-1.5 border-b border-slate-700 text-center">มุมต่อ</th>
+              </tr>
+            </thead>
+            <tbody id="swing-angles-tbody" class="font-mono text-slate-200 divide-y divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab 3: Cutting List -->
+      <div id="tab-cutting" class="tab-content hidden space-y-2">
+        <!-- ... existing code ... -->
+        <table class="w-full text-[11px] border-collapse">
+          <thead>
+            <tr class="bg-slate-800 text-slate-300 text-left">
+              <th class="p-1.5 border border-slate-700">No.</th>
+              <th class="p-1.5 border border-slate-700">ขนาด</th>
+              <th class="p-1.5 border border-slate-700">Item Code</th>
+              <th class="p-1.5 border border-slate-700 text-right">ความยาว (mm)</th>
+            </tr>
+          </thead>
+          <tbody id="cutting-list-tbody" class="font-mono text-slate-300"></tbody>
+        </table>
+      </div>
+
+      <!-- Tab 4: Imported Files -->
+      <div id="tab-files" class="tab-content hidden space-y-2.5">
+        <div class="bg-sky-950/40 border border-sky-700/50 rounded-lg p-2.5 text-[10.5px] text-sky-200 leading-relaxed">
+          รองรับทุกไฟล์: <span class="font-mono text-white">.json, .html, .pdf, .png, .jpg, .webp, .svg, .txt, .csv</span><br>
+          สามารถลากไฟล์มาวางบนหน้าจอ 3D ได้โดยตรง
+        </div>
+        <div class="flex gap-1.5">
+          <button id="btn-sidebar-upload" class="flex-1 bg-sky-700/80 hover:bg-sky-600 text-white text-[11px] font-medium py-1.5 px-2.5 rounded-lg transition">
+            + นำเข้าไฟล์เพิ่ม
+          </button>
+          <button id="btn-clear-imports" class="bg-slate-800 hover:bg-rose-900/70 text-slate-300 hover:text-rose-200 text-[11px] py-1.5 px-2.5 rounded-lg border border-slate-700 transition">
+            ล้างรายการ
+          </button>
+        </div>
+        <div id="imported-files-list" class="space-y-2 text-[11px]">
+          <div class="text-slate-500 text-center py-6 text-[11px]">ยังไม่มีไฟล์ที่นำเข้า</div>
+        </div>
+      </div>
+<!-- ... existing code ... -->
+  <!-- End of main layout -->
+  </div>
+
+  <!-- Drag & Drop Fullscreen Overlay -->
+  <div id="drop-overlay" class="fixed inset-0 z-50 hidden flex flex-col items-center justify-center pointer-events-none">
+    <div class="bg-slate-900/90 border border-sky-400/70 rounded-2xl px-8 py-6 text-center shadow-2xl">
+      <svg class="w-12 h-12 text-sky-400 mx-auto mb-3 animate-bounce" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+      </svg>
+      <div class="text-base font-bold text-white">วางไฟล์ที่นี่เพื่อนำเข้าทันที</div>
+      <div class="text-xs text-sky-300 mt-1">รองรับภาพ (PNG/JPG/SVG/WEBP), PDF, JSON, HTML, TXT, CSV</div>
+    </div>
+  </div>
+
+  <!-- Floating 2D Reference Drawing Overlay (for Images, PDFs, HTML, Text) -->
+  <div id="ref-overlay" class="fixed bottom-4 left-4 z-40 hidden w-[360px] sm:w-[440px] max-w-[92vw] h-[320px] sm:h-[380px] max-h-[82vh] bg-slate-900/95 border border-slate-600/80 rounded-xl flex flex-col overflow-hidden backdrop-blur-md">
+    <div id="ref-overlay-header" class="flex items-center justify-between px-3 py-2 bg-slate-800/90 border-b border-slate-700 cursor-move select-none">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="w-2 h-2 rounded-full bg-sky-400 flex-shrink-0"></span>
+        <span id="ref-overlay-title" class="text-xs font-semibold text-white truncate">แบบอ้างอิง 2D</span>
+      </div>
+      <div class="flex items-center gap-1 flex-shrink-0">
+        <button id="btn-ref-convert-json" title="แปลงไฟล์นี้เป็น JSON" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-900/70 hover:bg-amber-700 text-amber-200 border border-amber-600/50 transition">JSON</button>
+        <button id="btn-ref-convert-html" title="แปลงไฟล์นี้เป็น HTML" class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-900/70 hover:bg-emerald-700 text-emerald-200 border border-emerald-600/50 transition">HTML</button>
+        <button id="btn-ref-expand" title="ขยาย/ย่อ" class="p-1 text-slate-300 hover:text-white rounded hover:bg-slate-700 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+          </svg>
+        </button>
+        <button id="btn-ref-close" title="ปิดหน้าต่าง" class="p-1 text-slate-300 hover:text-rose-400 rounded hover:bg-slate-700 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    </div>
+    <!-- Controls bar -->
+    <div id="ref-controls-bar" class="flex items-center justify-between gap-2 px-3 py-1.5 bg-slate-900/90 border-b border-slate-800 text-[10px] text-slate-300">
+      <div class="flex items-center gap-1.5">
+        <span>ความโปร่งใส:</span>
+        <input id="ref-opacity-slider" type="range" min="15" max="100" value="100" class="w-20 accent-sky-400 cursor-pointer" />
+      </div>
+      <div class="flex items-center gap-1">
+        <button id="btn-ref-zoom-out" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700">-</button>
+        <span id="ref-zoom-text" class="w-10 text-center font-mono">100%</span>
+        <button id="btn-ref-zoom-in" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700">+</button>
+        <button id="btn-ref-zoom-reset" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 ml-0.5">รีเซ็ต</button>
+      </div>
+    </div>
+    <!-- Viewer Content -->
+    <div id="ref-content-area" class="flex-1 overflow-auto bg-slate-950/90 relative flex items-center justify-center p-2 cad-scroll">
+      <img id="ref-preview-img" class="hidden max-w-none origin-center transition-transform duration-150 rounded shadow" alt="2D Reference Drawing" />
+      <iframe id="ref-preview-frame" class="hidden w-full h-full bg-white rounded border-0"></iframe>
+      <pre id="ref-preview-text" class="hidden w-full h-full text-[11px] font-mono text-slate-200 whitespace-pre-wrap p-2 bg-slate-900 rounded overflow-auto cad-scroll"></pre>
+    </div>
+  </div>
+
+  <!-- Save & Folder Manager Modal -->
+  <div id="save-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/65 backdrop-blur-sm p-3 sm:p-4">
+    <div class="w-full max-w-4xl max-h-[90vh] bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-slate-100">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between px-5 py-3.5 bg-slate-800/90 border-b border-slate-700">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/50 flex items-center justify-center text-emerald-400">
+            <svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-sm font-bold text-white">จัดการโฟลเดอร์ เซฟงาน และแปลงไฟล์ (JSON / HTML)</h2>
+            <p class="text-[11px] text-slate-400">สร้างโฟลเดอร์ ตั้งชื่อไฟล์ บันทึกลงแอป หรือส่งออกเป็น JSON / HTML</p>
+          </div>
+        </div>
+        <button id="btn-close-save-modal" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-700 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="flex-1 overflow-hidden flex flex-col md:flex-row">
+        <!-- Left Panel: Folders Tree -->
+        <div class="w-full md:w-64 border-b md:border-b-0 md:border-r border-slate-700/80 bg-slate-950/50 flex flex-col max-h-48 md:max-h-none">
+          <div class="p-3 border-b border-slate-800 flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-300">โฟลเดอร์ทั้งหมด</span>
+            <button id="btn-new-folder" class="text-[10.5px] font-medium px-2 py-1 rounded bg-sky-600 hover:bg-sky-500 text-white transition">
+              + สร้างโฟลเดอร์
+            </button>
+          </div>
+          <div id="folders-list" class="flex-1 overflow-y-auto p-2 space-y-1 cad-scroll"></div>
+        </div>
+
+        <!-- Right Panel: Save Form & Saved Files in Selected Folder -->
+        <div class="flex-1 flex flex-col overflow-hidden p-4 space-y-4">
+          <!-- Save Form -->
+          <div class="bg-slate-800/60 border border-slate-700/80 rounded-xl p-3.5 space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-medium text-slate-300 mb-1">ชื่อไฟล์ที่ต้องการบันทึก</label>
+                <input id="save-filename-input" type="text" placeholder="เช่น Piping_T106007_2415" class="w-full bg-slate-950 border border-slate-600 focus:border-cyan-400 rounded-lg px-3 py-1.5 text-xs text-white outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-slate-300 mb-1">โฟลเดอร์ปลายทาง</label>
+                <select id="save-folder-select" class="w-full bg-slate-950 border border-slate-600 focus:border-cyan-400 rounded-lg px-3 py-1.5 text-xs text-white outline-none"></select>
+              </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button id="btn-save-to-folder" class="flex-1 min-w-[140px] bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold py-2 px-3 rounded-lg transition flex items-center justify-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+                <span>บันทึกลงโฟลเดอร์ในแอป</span>
+              </button>
+              <button id="btn-export-json" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold py-2 px-3.5 rounded-lg transition flex items-center gap-1.5">
+                <span>แปลง & โหลดเป็น .JSON</span>
+              </button>
+              <button id="btn-export-html" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold py-2 px-3.5 rounded-lg transition flex items-center gap-1.5">
+                <span>แปลง & โหลดเป็น .HTML</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Saved Items inside Selected Folder -->
+          <div class="flex-1 flex flex-col min-h-0">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-xs font-semibold text-slate-300">
+                ไฟล์ในโฟลเดอร์: <span id="current-folder-name-label" class="text-cyan-400">งานทั้งหมด</span>
+              </h3>
+              <span id="current-folder-count" class="text-[10.5px] text-slate-400">0 รายการ</span>
+            </div>
+            <div id="saved-items-list" class="flex-1 overflow-y-auto space-y-2 pr-1 cad-scroll"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+<!-- ... existing code ... -->
+    // Track 3D HTML labels
+    const htmlLabels = [];
+    // Track imported files (images, pdf, html, json, txt, csv)
+    const importedFiles = [];
+    // Current active reference file shown in overlay
+    let activeRefFile = null;
+    let refZoom = 1;
+
+    // Persistent Folder & Save Storage Key
+    const STORAGE_KEY = 'piping_iso_3d_workspace_v1';
+    let workspaceData = {
+      folders: [
+        { id: 'folder_default', name: 'งานท่อ Thai Oil CFP', createdAt: new Date().toISOString() },
+        { id: 'folder_backup', name: 'ไฟล์สำรอง / อ้างอิง', createdAt: new Date().toISOString() }
+      ],
+      items: []
+    };
+    let selectedFolderId = 'folder_default';
+
+    // State
+    const state = {
+      showDims: true,
+      showCoords: true,
+      showWelds: true,
+      showSpools: true,
+      showSupports: true,
+      showSwing: true,
+      showAngles: true,
+      showCompass: true,
+      selectedId: null
+    };
+
+    // Exact Point-by-Point Swing & Angle Data from Thai Oil Drawing R1118111-10600-PI-ISO-T106007-2415
+    const SWING_ANGLES_DATA = [
+      { id: 'sw_1_2', pt: '<1>/<2>', name: 'กิ่งล่าง Stem West & Transfer', el: '+119798', y: 0.784, swing: '545 + 226', radiusMm: 771, dir: 'W', deg: 270, joint: '90°', e: 711797, n: 978900, weld: 'BW 1/2/3 / F5.1' },
+      { id: 'sw_3', pt: '<3>', name: 'กิ่งเชื่อมต่อ C03BSTB014-T106007-29', el: '+120090', y: 1.076, swing: '293', radiusMm: 293, dir: 'W', deg: 270, joint: '90°', e: 712243, n: 978881, weld: 'BW 6 / F5.2' },
+      { id: 'sw_4_5', pt: '<4>/<5>', name: 'กิ่งเชื่อมต่อ T106007-26 / T106007-28', el: '+122890', y: 3.876, swing: '221 / 170', radiusMm: 221, dir: 'E', deg: 90, joint: '90°', e: 711853, n: 979042, weld: 'BW 8/10 / F5.4' },
+      { id: 'sw_6', pt: '<6>', name: 'กิ่งเชื่อมต่อ T106007-25', el: '+125890', y: 6.876, swing: '170 / 222', radiusMm: 222, dir: 'E', deg: 90, joint: '90°', e: 711853, n: 979042, weld: 'BW 12 / F5.5' },
+      { id: 'sw_7', pt: '<7>', name: 'กิ่งเชื่อมต่อ T106007-23', el: '+125690', y: 6.676, swing: '222', radiusMm: 222, dir: 'W', deg: 270, joint: '90°', e: 712223, n: 978994, weld: 'BW 14 / F5.6' },
+      { id: 'sw_9', pt: '<9>', name: 'กิ่งเชื่อมต่อ T106007-20 / T106007-22', el: '+128490/690', y: 9.476, swing: '201 / 142', radiusMm: 201, dir: 'E', deg: 90, joint: '90°', e: 711853, n: 979042, weld: 'BW 16/18 / F5.7' },
+      { id: 'sw_10', pt: '<10>', name: 'กิ่งเชื่อมต่อ T106007-17', el: '+131290/490', y: 12.276, swing: '170 / 222', radiusMm: 222, dir: 'W', deg: 270, joint: '90°', e: 712116, n: 979101, weld: 'BW 20 / F5.9' },
+      { id: 'sw_12_13', pt: '<12>/<13>', name: 'กิ่งเชื่อมต่อ T106007-19', el: '+131490', y: 12.476, swing: '222 / 152', radiusMm: 222, dir: 'E', deg: 90, joint: '90°', e: 711853, n: 979042, weld: 'BW 23/25 / F5.11' },
+      { id: 'sw_14_15', pt: '<14>/<15>', name: 'กิ่งบนสุด T106007-13 / T106007-16', el: '+133330/490', y: 14.316, swing: '450 / 160', radiusMm: 450, dir: 'N', deg: 0, joint: '90°', e: 712116, n: 979101, weld: 'BW 27/28 / F5.12' },
+      { id: 'sw_top', pt: 'FJ1/FJ2', name: 'ชุด Vent/Drain & Gate Valve ด้านบน', el: '+133490+', y: 14.476, swing: '475', radiusMm: 475, dir: 'S', deg: 180, joint: '90°', e: 711853, n: 979042, weld: 'FJ1 / FJ2 / BW 30' }
+    ];
+
+    const compassGroup = new THREE.Group();
+    const swingHighlightMap = new Map();
+    let activeSwingId = null;
+        info: 'bg-slate-800/95 border-sky-500/70 text-sky-100',
+        success: 'bg-emerald-950/95 border-emerald-500/70 text-emerald-100',
+        warning: 'bg-amber-950/95 border-amber-500/70 text-amber-100',
+        error: 'bg-rose-950/95 border-rose-500/70 text-rose-100'
+      };
+      const div = document.createElement('div');
+      div.className = `toast-item pointer-events-auto px-3.5 py-2.5 rounded-lg border text-xs font-medium shadow-xl backdrop-blur-md flex items-center gap-2 ${colors[type] || colors.info}`;
+      div.textContent = message;
+      container.appendChild(div);
+      setTimeout(() => {
+        div.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+        div.style.opacity = '0';
+        div.style.transform = 'translateY(8px)';
+        setTimeout(() => div.remove(), 320);
+      }, 3200);
+    }
+
+    // Workspace LocalStorage Helpers
+    function loadWorkspace() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.folders) && parsed.folders.length > 0) {
+            workspaceData = parsed;
+            selectedFolderId = workspaceData.folders[0].id;
+          }
+        }
+      } catch (e) {
+        console.warn('Failed to load workspace:', e);
+      }
+    }
+
+    function saveWorkspace() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(workspaceData));
+      } catch (e) {
+        showToast('พื้นที่จัดเก็บในเบราว์เซอร์เต็ม แนะนำให้แปลงและดาวน์โหลดเป็น .JSON หรือ .HTML', 'warning');
+      }
+    }
+
+    // Build complete serializable project state
+    function buildProjectState(customName = 'Piping_R1118111_T106007_2415') {
+      return {
+        app: '3D Piping Isometric Viewer',
+        drawingNo: 'R1118111-10600-PI-ISO-T106007-2415',
+        projectName: customName,
+        savedAt: new Date().toISOString(),
+        layerState: { ...state },
+        camera: {
+          position: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
+          target: { x: controls.target.x, y: controls.target.y, z: controls.target.z }
+        },
+        swingAndAngles: SWING_ANGLES_DATA,
+        points: typeof POINTS_DATA !== 'undefined' ? POINTS_DATA : [],
+        cuttingList: typeof CUTTING_LIST !== 'undefined' ? CUTTING_LIST : [],
+        importedFiles: importedFiles.map((f) => ({
+          id: f.id,
+          name: f.name,
+          mimeType: f.mimeType,
+          size: f.size,
+          category: f.category,
+          dataUrl: f.dataUrl || null,
+          textContent: f.textContent || null,
+          addedAt: f.addedAt
+        }))
+      };
+    }
+
+    // Apply project state from JSON / HTML / Saved item
+    function applyProjectState(data, toastMsg = 'โหลดโปรเจกต์เรียบร้อยแล้ว') {
+      if (!data) return;
+      if (data.layerState) {
+        Object.keys(state).forEach((k) => {
+          if (typeof data.layerState[k] === 'boolean') {
+            state[k] = data.layerState[k];
+          }
+        });
+        // Sync layer visibility and toggle buttons
+        dimsGroup.visible = state.showDims;
+        weldsGroup.visible = state.showWelds;
+        supportsGroup.visible = state.showSupports;
+        swingGroup.visible = state.showSwing;
+        anglesGroup.visible = state.showAngles;
+        compassGroup.visible = state.showCompass;
+
+        const btnMap = {
+          'btn-toggle-dims': state.showDims,
+          'btn-toggle-coords': state.showCoords,
+          'btn-toggle-welds': state.showWelds,
+          'btn-toggle-supports': state.showSupports,
+          'btn-toggle-swing': state.showSwing,
+          'btn-toggle-angles': state.showAngles,
+          'btn-toggle-compass': state.showCompass,
+          'btn-toggle-spools': state.showSpools
+        };
+        Object.entries(btnMap).forEach(([id, active]) => {
+          const btn = document.getElementById(id);
+          if (btn) btn.classList.toggle('active', active);
+        });
+      }
+      if (data.camera && data.camera.position && data.camera.target) {
+        camera.position.set(data.camera.position.x, data.camera.position.y, data.camera.position.z);
+        controls.target.set(data.camera.target.x, data.camera.target.y, data.camera.target.z);
+        controls.update();
+      }
+      if (Array.isArray(data.importedFiles) && data.importedFiles.length > 0) {
+        data.importedFiles.forEach((rf) => {
+          if (!importedFiles.some((ex) => ex.name === rf.name && ex.size === rf.size)) {
+            importedFiles.push(rf);
+          }
+        });
+        renderImportedFilesList();
+      }
+      showToast(toastMsg, 'success');
+    }
+
+    // Download helper
+    function triggerDownload(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function sanitizeFilename(name) {
+      return (name || 'Piping_3D_Project').trim().replace(/[\\/:*?"<>|]/g, '_');
+    }
+
+    // Export current project as JSON
+    function exportProjectAsJSON(baseName, extraFileObj = null) {
+      const safeName = sanitizeFilename(baseName);
+      const payload = extraFileObj
+        ? {
+            convertedFrom: extraFileObj.name,
+            mimeType: extraFileObj.mimeType,
+            size: extraFileObj.size,
+            convertedAt: new Date().toISOString(),
+            dataUrl: extraFileObj.dataUrl || null,
+            textContent: extraFileObj.textContent || null,
+            project: buildProjectState(safeName)
+          }
+        : buildProjectState(safeName);
+
+      triggerDownload(JSON.stringify(payload, null, 2), `${safeName}.json`, 'application/json;charset=utf-8');
+      showToast(`แปลงและดาวน์โหลด "${safeName}.json" เรียบร้อยแล้ว`, 'success');
+    }
+
+    // Export current project as standalone HTML
+    function exportProjectAsHTML(baseName) {
+      const safeName = sanitizeFilename(baseName);
+      const payloadJson = JSON.stringify(buildProjectState(safeName)).replace(/<\/script>/gi, '<\\/script>');
+      const cloneDoc = document.documentElement.cloneNode(true);
+      const oldEmbedded = cloneDoc.querySelector('#piping-project-data');
+      if (oldEmbedded) oldEmbedded.remove();
+
+      const dataScript = document.createElement('script');
+      dataScript.id = 'piping-project-data';
+      dataScript.type = 'application/json';
+      dataScript.textContent = payloadJson;
+
+      const body = cloneDoc.querySelector('body');
+      if (body) body.appendChild(dataScript);
+
+      const htmlOut = '<!DOCTYPE html>\n' + cloneDoc.outerHTML;
+      triggerDownload(htmlOut, `${safeName}.html`, 'text/html;charset=utf-8');
+      showToast(`แปลงและดาวน์โหลด "${safeName}.html" เรียบร้อยแล้ว`, 'success');
+    }
+
+    // Format bytes helper
+    function formatBytes(bytes) {
+      if (!bytes) return '0 B';
+      const k = 1024;
+      const sizes = ['B', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+    }
+
+    // Handle uploaded files (Images, PDF, JSON, HTML, CSV, TXT, any file)
+    function handleFilesUpload(fileList) {
+      if (!fileList || fileList.length === 0) return;
+      Array.from(fileList).forEach((file) => {
+        const lower = file.name.toLowerCase();
+        const isImage = file.type.startsWith('image/') || /\.(png|jpe?g|webp|svg|bmp|gif)$/i.test(lower);
+        const isPdf = file.type === 'application/pdf' || lower.endsWith('.pdf');
+        const isJson = lower.endsWith('.json');
+        const isHtml = lower.endsWith('.html') || lower.endsWith('.htm');
+        const isText = file.type.startsWith('text/') || /\.(txt|csv|log|md)$/i.test(lower);
+
+        const id = 'imp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+
+        if (isJson) {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            try {
+              const parsed = JSON.parse(ev.target.result);
+              const projectObj = parsed.project || parsed;
+              const entry = {
+                id,
+                name: file.name,
+                mimeType: file.type || 'application/json',
+                size: file.size,
+                category: 'json',
+                textContent: ev.target.result,
+                addedAt: new Date().toLocaleTimeString('th-TH')
+              };
+              importedFiles.unshift(entry);
+              renderImportedFilesList();
+              applyProjectState(projectObj, `โหลดโปรเจกต์ JSON "${file.name}" เรียบร้อยแล้ว`);
+            } catch (err) {
+              showToast(`ไฟล์ JSON "${file.name}" รูปแบบไม่ถูกต้อง`, 'error');
+            }
+          };
+          reader.readAsText(file);
+        } else if (isHtml) {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const htmlStr = ev.target.result;
+            const entry = {
+              id,
+              name: file.name,
+              mimeType: 'text/html',
+              size: file.size,
+              category: 'html',
+              textContent: htmlStr,
+              addedAt: new Date().toLocaleTimeString('th-TH')
+            };
+            importedFiles.unshift(entry);
+            renderImportedFilesList();
+            // Try extracting embedded JSON data
+            const match = htmlStr.match(/<script[^>]*id=["']piping-project-data["'][^>]*>([\s\S]*?)<\/script>/i);
+            if (match && match[1]) {
+              try {
+                const embedded = JSON.parse(match[1]);
+                applyProjectState(embedded, `ดึงข้อมูล 3D จาก "${file.name}" สำเร็จ`);
+                return;
+              } catch (e) {
+                console.warn('Embedded JSON parse error:', e);
+              }
+            }
+            openReferenceOverlay(entry);
+            showToast(`นำเข้าไฟล์ HTML "${file.name}" เรียบร้อยแล้ว`, 'info');
+          };
+          reader.readAsText(file);
+        } else if (isImage) {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const entry = {
+              id,
+              name: file.name,
+              mimeType: file.type || 'image/png',
+              size: file.size,
+              category: 'image',
+              dataUrl: ev.target.result,
+              addedAt: new Date().toLocaleTimeString('th-TH')
+            };
+            importedFiles.unshift(entry);
+            renderImportedFilesList();
+            openReferenceOverlay(entry);
+            showToast(`เปิดภาพอ้างอิง "${file.name}" บนหน้าจอ 3D แล้ว`, 'success');
+          };
+          reader.readAsDataURL(file);
+        } else if (isPdf) {
+          const objUrl = URL.createObjectURL(file);
+          const entry = {
+            id,
+            name: file.name,
+            mimeType: 'application/pdf',
+            size: file.size,
+            category: 'pdf',
+            dataUrl: objUrl,
+            addedAt: new Date().toLocaleTimeString('th-TH')
+          };
+          importedFiles.unshift(entry);
+          renderImportedFilesList();
+          openReferenceOverlay(entry);
+          showToast(`เปิดไฟล์ PDF "${file.name}" แล้ว`, 'success');
+        } else if (isText) {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const entry = {
+              id,
+              name: file.name,
+              mimeType: file.type || 'text/plain',
+              size: file.size,
+              category: 'text',
+              textContent: ev.target.result,
+              addedAt: new Date().toLocaleTimeString('th-TH')
+            };
+            importedFiles.unshift(entry);
+            renderImportedFilesList();
+            openReferenceOverlay(entry);
+            showToast(`นำเข้าไฟล์ข้อความ "${file.name}" เรียบร้อยแล้ว`, 'info');
+          };
+          reader.readAsText(file);
+        } else {
+          // Generic fallback for any other file
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const entry = {
+              id,
+              name: file.name,
+              mimeType: file.type || 'application/octet-stream',
+              size: file.size,
+              category: 'other',
+              dataUrl: ev.target.result,
+              addedAt: new Date().toLocaleTimeString('th-TH')
+            };
+            importedFiles.unshift(entry);
+            renderImportedFilesList();
+            showToast(`นำเข้าไฟล์ "${file.name}" (${formatBytes(file.size)}) แล้ว`, 'info');
+          };
+          reader.readAsDataURL(file);
+        }
+      });
+    }
+
+    // Floating 2D Reference Overlay Controller
+    function openReferenceOverlay(entry) {
+      activeRefFile = entry;
+      const overlay = document.getElementById('ref-overlay');
+      const title = document.getElementById('ref-overlay-title');
+      const imgEl = document.getElementById('ref-preview-img');
+      const frameEl = document.getElementById('ref-preview-frame');
+      const textEl = document.getElementById('ref-preview-text');
+      const controlsBar = document.getElementById('ref-controls-bar');
+
+      title.textContent = entry.name;
+      imgEl.classList.add('hidden');
+      frameEl.classList.add('hidden');
+      textEl.classList.add('hidden');
+      overlay.classList.remove('hidden');
+
+      refZoom = 1;
+      document.getElementById('ref-zoom-text').textContent = '100%';
+      imgEl.style.transform = 'scale(1)';
+
+      if (entry.category === 'image') {
+        imgEl.src = entry.dataUrl;
+        imgEl.classList.remove('hidden');
+        controlsBar.classList.remove('hidden');
+      } else if (entry.category === 'pdf') {
+        frameEl.src = entry.dataUrl;
+        frameEl.classList.remove('hidden');
+        controlsBar.classList.add('hidden');
+      } else if (entry.category === 'html') {
+        frameEl.srcdoc = entry.textContent || '';
+        frameEl.classList.remove('hidden');
+        controlsBar.classList.add('hidden');
+      } else {
+        textEl.textContent = entry.textContent || '(ไฟล์ไบนารี ไม่สามารถแสดงตัวอย่างข้อความได้)';
+        textEl.classList.remove('hidden');
+        controlsBar.classList.add('hidden');
+      }
+    }
+
+    // Render Imported Files Sidebar List
+    function renderImportedFilesList() {
+      const container = document.getElementById('imported-files-list');
+      if (!container) return;
+      if (importedFiles.length === 0) {
+        container.innerHTML = '<div class="text-slate-500 text-center py-6 text-[11px]">ยังไม่มีไฟล์ที่นำเข้า</div>';
+        return;
+      }
+      const badgeMap = {
+        image: 'bg-sky-900/70 text-sky-300 border-sky-600/50',
+        pdf: 'bg-rose-900/70 text-rose-300 border-rose-600/50',
+        json: 'bg-amber-900/70 text-amber-300 border-amber-600/50',
+        html: 'bg-emerald-900/70 text-emerald-300 border-emerald-600/50',
+        text: 'bg-slate-700 text-slate-200 border-slate-500',
+        other: 'bg-purple-900/70 text-purple-300 border-purple-600/50'
+      };
+      container.innerHTML = '';
+      importedFiles.forEach((f) => {
+        const card = document.createElement('div');
+        card.className = 'p-2.5 rounded-lg bg-slate-800/70 border border-slate-700 hover:border-sky-500/60 transition space-y-1.5';
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-white truncate" title="${f.name}">${f.name}</div>
+              <div class="flex items-center gap-1.5 mt-0.5">
+                <span class="text-[9.5px] px-1.5 py-0.2 rounded border uppercase font-mono ${badgeMap[f.category] || badgeMap.other}">${f.category}</span>
+                <span class="text-[10px] text-slate-400">${formatBytes(f.size)} • ${f.addedAt || ''}</span>
+              </div>
+            </div>
+          </div>
+          <div class="flex gap-1 pt-0.5">
+            <button data-act="open" class="flex-1 text-[10px] py-1 rounded bg-slate-700 hover:bg-sky-600 text-slate-100 transition">เปิดดู</button>
+            <button data-act="json" class="text-[10px] px-2 py-1 rounded bg-amber-900/70 hover:bg-amber-600 text-amber-100 transition">→ JSON</button>
+            <button data-act="html" class="text-[10px] px-2 py-1 rounded bg-emerald-900/70 hover:bg-emerald-600 text-emerald-100 transition">→ HTML</button>
+          </div>
+        `;
+        card.querySelector('[data-act="open"]').addEventListener('click', () => openReferenceOverlay(f));
+        card.querySelector('[data-act="json"]').addEventListener('click', () => exportProjectAsJSON(f.name.replace(/\.[^.]+$/, ''), f));
+        card.querySelector('[data-act="html"]').addEventListener('click', () => exportProjectAsHTML(f.name.replace(/\.[^.]+$/, '')));
+        container.appendChild(card);
+      });
+    }
+
+    // Save & Folder Manager Modal UI Rendering
+    function renderFoldersAndItems() {
+      const foldersList = document.getElementById('folders-list');
+      const folderSelect = document.getElementById('save-folder-select');
+      const itemsList = document.getElementById('saved-items-list');
+      const folderLabel = document.getElementById('current-folder-name-label');
+      const folderCount = document.getElementById('current-folder-count');
+
+      foldersList.innerHTML = '';
+      folderSelect.innerHTML = '';
+
+      workspaceData.folders.forEach((folder) => {
+        const count = workspaceData.items.filter((it) => it.folderId === folder.id).length;
+        const isActive = folder.id === selectedFolderId;
+
+        const row = document.createElement('div');
+        row.className = `group flex items-center justify-between gap-1 px-2.5 py-2 rounded-lg cursor-pointer transition text-xs ${
+          isActive ? 'bg-sky-600/25 border border-sky-500/60 text-white' : 'hover:bg-slate-800 border border-transparent text-slate-300'
+        }`;
+        row.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0 flex-1">
+            <svg class="w-4 h-4 flex-shrink-0 ${isActive ? 'text-sky-400' : 'text-amber-400/80'}" fill="currentColor" viewBox="0 0 20 20">
+              <path d="M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" />
+            </svg>
+            <span class="truncate font-medium">${folder.name}</span>
+          </div>
+          <div class="flex items-center gap-1 flex-shrink-0">
+            <span class="text-[10px] px-1.5 rounded bg-slate-800 text-slate-400">${count}</span>
+            <button data-act="rename-folder" title="เปลี่ยนชื่อโฟลเดอร์" class="hidden group-hover:inline-flex p-0.5 text-slate-400 hover:text-amber-300">✎</button>
+            <button data-act="delete-folder" title="ลบโฟลเดอร์" class="hidden group-hover:inline-flex p-0.5 text-slate-400 hover:text-rose-400">✕</button>
+          </div>
+        `;
+        row.addEventListener('click', (e) => {
+          if (e.target.closest('button')) return;
+          selectedFolderId = folder.id;
+          renderFoldersAndItems();
+        });
+        row.querySelector('[data-act="rename-folder"]').addEventListener('click', () => {
+          const newName = prompt('ตั้งชื่อโฟลเดอร์ใหม่:', folder.name);
+          if (newName && newName.trim()) {
+            folder.name = newName.trim();
+            saveWorkspace();
+            renderFoldersAndItems();
+            showToast(`เปลี่ยนชื่อโฟลเดอร์เป็น "${folder.name}" แล้ว`, 'success');
+          }
+        });
+        row.querySelector('[data-act="delete-folder"]').addEventListener('click', () => {
+          if (workspaceData.folders.length <= 1) {
+            showToast('ต้องมีโฟลเดอร์อย่างน้อย 1 โฟลเดอร์', 'warning');
+            return;
+          }
+          if (confirm(`ยืนยันลบโฟลเดอร์ "${folder.name}" และไฟล์ภายในทั้งหมดหรือไม่?`)) {
+            workspaceData.folders = workspaceData.folders.filter((f) => f.id !== folder.id);
+            workspaceData.items = workspaceData.items.filter((it) => it.folderId !== folder.id);
+            if (selectedFolderId === folder.id) {
+              selectedFolderId = workspaceData.folders[0].id;
+            }
+            saveWorkspace();
+            renderFoldersAndItems();
+            showToast('ลบโฟลเดอร์เรียบร้อยแล้ว', 'info');
+          }
+        });
+        foldersList.appendChild(row);
+
+        const opt = document.createElement('option');
+        opt.value = folder.id;
+        opt.textContent = folder.name;
+        if (isActive) opt.selected = true;
+        folderSelect.appendChild(opt);
+      });
+
+      const currentFolder = workspaceData.folders.find((f) => f.id === selectedFolderId) || workspaceData.folders[0];
+      const items = workspaceData.items.filter((it) => it.folderId === currentFolder.id);
+      folderLabel.textContent = currentFolder.name;
+      folderCount.textContent = `${items.length} รายการ`;
+
+      if (items.length === 0) {
+        itemsList.innerHTML = '<div class="text-center py-8 text-xs text-slate-500 border border-dashed border-slate-700/80 rounded-xl">ยังไม่มีงานที่บันทึกไว้ในโฟลเดอร์นี้</div>';
+        return;
+      }
+
+      itemsList.innerHTML = '';
+      items.forEach((item) => {
+        const dt = new Date(item.updatedAt).toLocaleString('th-TH');
+        const el = document.createElement('div');
+        el.className = 'p-3 rounded-xl bg-slate-800/70 border border-slate-700 hover:border-cyan-500/60 transition flex flex-col sm:flex-row sm:items-center justify-between gap-2';
+        el.innerHTML = `
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-white truncate">${item.name}</div>
+            <div class="text-[10.5px] text-slate-400 mt-0.5">บันทึกเมื่อ: ${dt} • ประเภท: 3D Project JSON</div>
+          </div>
+          <div class="flex flex-wrap gap-1 flex-shrink-0">
+            <button data-act="load" class="px-2.5 py-1 rounded bg-sky-600 hover:bg-sky-500 text-white text-[10.5px] font-medium transition">เปิดงาน</button>
+            <button data-act="rename" class="px-2 py-1 rounded bg-slate-700 hover:bg-amber-600 text-slate-200 hover:text-white text-[10.5px] transition">เปลี่ยนชื่อ</button>
+            <button data-act="move" class="px-2 py-1 rounded bg-slate-700 hover:bg-indigo-600 text-slate-200 hover:text-white text-[10.5px] transition">ย้ายโฟลเดอร์</button>
+            <button data-act="json" class="px-2 py-1 rounded bg-amber-900/70 hover:bg-amber-600 text-amber-200 hover:text-white text-[10.5px] transition">.JSON</button>
+            <button data-act="html" class="px-2 py-1 rounded bg-emerald-900/70 hover:bg-emerald-600 text-emerald-200 hover:text-white text-[10.5px] transition">.HTML</button>
+            <button data-act="del" class="px-2 py-1 rounded bg-rose-900/60 hover:bg-rose-600 text-rose-200 hover:text-white text-[10.5px] transition">ลบ</button>
+          </div>
+        `;
+        el.querySelector('[data-act="load"]').addEventListener('click', () => {
+          applyProjectState(item.data, `เปิดงาน "${item.name}" สำเร็จ`);
+          document.getElementById('save-modal').classList.add('hidden');
+        });
+        el.querySelector('[data-act="rename"]').addEventListener('click', () => {
+          const newName = prompt('ตั้งชื่อไฟล์ใหม่:', item.name);
+          if (newName && newName.trim()) {
+            item.name = newName.trim();
+            item.updatedAt = new Date().toISOString();
+            saveWorkspace();
+            renderFoldersAndItems();
+            showToast(`เปลี่ยนชื่อเป็น "${item.name}" แล้ว`, 'success');
+          }
+        });
+        el.querySelector('[data-act="move"]').addEventListener('click', () => {
+          const names = workspaceData.folders.map((f, i) => `${i + 1}. ${f.name}`).join('\n');
+          const choice = prompt(`เลือกหมายเลขโฟลเดอร์ปลายทาง:\n${names}`);
+          const idx = parseInt(choice, 10) - 1;
+          if (!isNaN(idx) && workspaceData.folders[idx]) {
+            item.folderId = workspaceData.folders[idx].id;
+            saveWorkspace();
+            renderFoldersAndItems();
+            showToast(`ย้ายไฟล์ไปยัง "${workspaceData.folders[idx].name}" แล้ว`, 'success');
+          }
+        });
+        el.querySelector('[data-act="json"]').addEventListener('click', () => {
+          triggerDownload(JSON.stringify(item.data, null, 2), `${sanitizeFilename(item.name)}.json`, 'application/json;charset=utf-8');
+          showToast(`ส่งออก "${item.name}.json" แล้ว`, 'success');
+        });
+        el.querySelector('[data-act="html"]').addEventListener('click', () => exportProjectAsHTML(item.name));
+        el.querySelector('[data-act="del"]').addEventListener('click', () => {
+          if (confirm(`ยืนยันลบไฟล์ "${item.name}" หรือไม่?`)) {
+            workspaceData.items = workspaceData.items.filter((x) => x.id !== item.id);
+            saveWorkspace();
+            renderFoldersAndItems();
+            showToast('ลบไฟล์เรียบร้อยแล้ว', 'info');
+          }
+        });
+        itemsList.appendChild(el);
+      });
+    }
+
+    // Bind Upload, Save Modal, Folder Manager & Drag-Drop Events
+    (function initUploadAndSaveUI() {
+      loadWorkspace();
+      loadEmbeddedProjectData();
+
+      const fileInput = document.getElementById('file-upload-input');
+      document.getElementById('btn-upload-file').addEventListener('click', () => fileInput.click());
+      document.getElementById('btn-sidebar-upload').addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', (e) => {
+        handleFilesUpload(e.target.files);
+        e.target.value = '';
+      });
+
+      document.getElementById('btn-clear-imports').addEventListener('click', () => {
+        importedFiles.length = 0;
+        renderImportedFilesList();
+        showToast('ล้างรายการไฟล์ที่นำเข้าแล้ว', 'info');
+      });
+
+      // Drag & Drop anywhere on window
+      const dropOverlay = document.getElementById('drop-overlay');
+      let dragCounter = 0;
+      window.addEventListener('dragenter', (e) => {
+        e.preventDefault();
+        dragCounter++;
+        dropOverlay.classList.remove('hidden');
+      });
+      window.addEventListener('dragover', (e) => e.preventDefault());
+      window.addEventListener('dragleave', (e) => {
+        e.preventDefault();
+        dragCounter = Math.max(0, dragCounter - 1);
+        if (dragCounter === 0) dropOverlay.classList.add('hidden');
+      });
+      window.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dragCounter = 0;
+        dropOverlay.classList.add('hidden');
+        if (e.dataTransfer && e.dataTransfer.files) {
+          handleFilesUpload(e.dataTransfer.files);
+        }
+      });
+
+      // Reference Overlay Controls
+      document.getElementById('btn-ref-close').addEventListener('click', () => {
+        document.getElementById('ref-overlay').classList.add('hidden');
+      });
+      document.getElementById('btn-ref-expand').addEventListener('click', () => {
+        const ov = document.getElementById('ref-overlay');
+        ov.classList.toggle('w-[85vw]');
+        ov.classList.toggle('h-[82vh]');
+      });
+      document.getElementById('ref-opacity-slider').addEventListener('input', (e) => {
+        document.getElementById('ref-overlay').style.opacity = e.target.value / 100;
+      });
+      document.getElementById('btn-ref-zoom-in').addEventListener('click', () => {
+        refZoom = Math.min(4, refZoom + 0.25);
+        document.getElementById('ref-preview-img').style.transform = `scale(${refZoom})`;
+        document.getElementById('ref-zoom-text').textContent = `${Math.round(refZoom * 100)}%`;
+      });
+      document.getElementById('btn-ref-zoom-out').addEventListener('click', () => {
+        refZoom = Math.max(0.25, refZoom - 0.25);
+        document.getElementById('ref-preview-img').style.transform = `scale(${refZoom})`;
+        document.getElementById('ref-zoom-text').textContent = `${Math.round(refZoom * 100)}%`;
+      });
+      document.getElementById('btn-ref-zoom-reset').addEventListener('click', () => {
+        refZoom = 1;
+        document.getElementById('ref-preview-img').style.transform = 'scale(1)';
+        document.getElementById('ref-zoom-text').textContent = '100%';
+      });
+      document.getElementById('btn-ref-convert-json').addEventListener('click', () => {
+        if (activeRefFile) exportProjectAsJSON(activeRefFile.name.replace(/\.[^.]+$/, ''), activeRefFile);
+      });
+      document.getElementById('btn-ref-convert-html').addEventListener('click', () => {
+        if (activeRefFile) exportProjectAsHTML(activeRefFile.name.replace(/\.[^.]+$/, ''));
+      });
+
+      // Make Reference Overlay Draggable
+      const refOverlay = document.getElementById('ref-overlay');
+      const refHeader = document.getElementById('ref-overlay-header');
+      let isDraggingRef = false, dragOffX = 0, dragOffY = 0;
+      refHeader.addEventListener('mousedown', (e) => {
+        if (e.target.closest('button')) return;
+        isDraggingRef = true;
+        const rect = refOverlay.getBoundingClientRect();
+        dragOffX = e.clientX - rect.left;
+        dragOffY = e.clientY - rect.top;
+        refOverlay.style.bottom = 'auto';
+        refOverlay.style.left = rect.left + 'px';
+        refOverlay.style.top = rect.top + 'px';
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!isDraggingRef) return;
+        refOverlay.style.left = Math.max(0, e.clientX - dragOffX) + 'px';
+        refOverlay.style.top = Math.max(0, e.clientY - dragOffY) + 'px';
+      });
+      window.addEventListener('mouseup', () => { isDraggingRef = false; });
+
+      // Save Modal Controls
+      const saveModal = document.getElementById('save-modal');
+      const saveNameInput = document.getElementById('save-filename-input');
+      document.getElementById('btn-save-work').addEventListener('click', () => {
+        if (!saveNameInput.value.trim()) {
+          saveNameInput.value = 'Piping_R1118111_T106007_2415';
+        }
+        renderFoldersAndItems();
+        saveModal.classList.remove('hidden');
+      });
+      document.getElementById('btn-close-save-modal').addEventListener('click', () => {
+        saveModal.classList.add('hidden');
+      });
+      saveModal.addEventListener('click', (e) => {
+        if (e.target === saveModal) saveModal.classList.add('hidden');
+      });
+
+      document.getElementById('btn-new-folder').addEventListener('click', () => {
+        const name = prompt('ตั้งชื่อโฟลเดอร์ใหม่:');
+        if (name && name.trim()) {
+          const newFolder = { id: 'folder_' + Date.now(), name: name.trim(), createdAt: new Date().toISOString() };
+          workspaceData.folders.push(newFolder);
+          selectedFolderId = newFolder.id;
+          saveWorkspace();
+          renderFoldersAndItems();
+          showToast(`สร้างโฟลเดอร์ "${newFolder.name}" แล้ว`, 'success');
+        }
+      });
+
+      document.getElementById('btn-save-to-folder').addEventListener('click', () => {
+        const fileName = saveNameInput.value.trim() || 'Piping_R1118111_T106007_2415';
+        const targetFolderId = document.getElementById('save-folder-select').value || selectedFolderId;
+        const snapshot = buildProjectState(fileName);
+        workspaceData.items.unshift({
+          id: 'item_' + Date.now(),
+          folderId: targetFolderId,
+          name: fileName,
+          updatedAt: new Date().toISOString(),
+          data: snapshot
+        });
+        selectedFolderId = targetFolderId;
+        saveWorkspace();
+        renderFoldersAndItems();
+        showToast(`บันทึก "${fileName}" ลงในโฟลเดอร์เรียบร้อยแล้ว`, 'success');
+      });
+
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        const fileName = saveNameInput.value.trim() || 'Piping_R1118111_T106007_2415';
+        exportProjectAsJSON(fileName);
+      });
+
+      document.getElementById('btn-export-html').addEventListener('click', () => {
+        const fileName = saveNameInput.value.trim() || 'Piping_R1118111_T106007_2415';
+        exportProjectAsHTML(fileName);
+      });
+    })();
+
+    // =========================================================================
+    // Build Glowing Base Compass Protractor Ring (15° ticks + N/E/S/W)
+    // & Exact 3D Swing Arcs, Amber Radius Lines, 90° Joint Arcs, and Badges
+    // =========================================================================
+    (function initExactSwingAnglesAndCompass() {
+      scene.add(compassGroup);
+
+      // Base glowing compass ring (radius 2.2m in scene scale)
+      const ringRadius = 2.2;
+      const ringGeo = new THREE.RingGeometry(ringRadius - 0.04, ringRadius + 0.04, 72);
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: 0x38bdf8,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.75
+      });
+      const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+      ringMesh.rotation.x = -Math.PI / 2;
+      ringMesh.position.y = 0.02;
+      compassGroup.add(ringMesh);
+
+      // Outer subtle glow ring
+      const glowGeo = new THREE.RingGeometry(ringRadius + 0.05, ringRadius + 0.16, 72);
+      const glowMat = new THREE.MeshBasicMaterial({
+        color: 0x0ea5e9,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.22
+      });
+      const glowMesh = new THREE.Mesh(glowGeo, glowMat);
+      glowMesh.rotation.x = -Math.PI / 2;
+      glowMesh.position.y = 0.015;
+      compassGroup.add(glowMesh);
+
+      // Tick marks every 15° around the protractor
+      for (let d = 0; d < 360; d += 15) {
+        const rad = THREE.MathUtils.degToRad(d);
+        const isCardinal = d % 90 === 0;
+        const inner = isCardinal ? ringRadius - 0.28 : ringRadius - 0.14;
+        const outer = ringRadius + 0.06;
+        const pts = [
+          new THREE.Vector3(Math.sin(rad) * inner, 0.03, -Math.cos(rad) * inner),
+          new THREE.Vector3(Math.sin(rad) * outer, 0.03, -Math.cos(rad) * outer)
+        ];
+        const tickGeo = new THREE.BufferGeometry().setFromPoints(pts);
+        const tickMat = new THREE.LineBasicMaterial({
+          color: isCardinal ? 0xfbbf24 : 0x38bdf8,
+          transparent: true,
+          opacity: isCardinal ? 0.95 : 0.65
+        });
+        compassGroup.add(new THREE.Line(tickGeo, tickMat));
+      }
+
+      // Cardinal direction HTML labels (N 0°, E 90°, S 180°, W 270°)
+      const cardinals = [
+        { label: 'N 0°', x: 0, z: -(ringRadius + 0.42) },
+        { label: 'E 90°', x: ringRadius + 0.42, z: 0 },
+        { label: 'S 180°', x: 0, z: ringRadius + 0.42 },
+        { label: 'W 270°', x: -(ringRadius + 0.42), z: 0 }
+      ];
+      cardinals.forEach((c) => {
+        const el = document.createElement('div');
+        el.className = 'compass-deg-label';
+        el.textContent = c.label;
+        const labelContainer = document.getElementById('labels-container') || document.body;
+        labelContainer.appendChild(el);
+        htmlLabels.push({
+          element: el,
+          position: new THREE.Vector3(c.x, 0.15, c.z),
+          type: 'compass'
+        });
+      });
+
+      // Build exact swing lines, dashed cyan arcs, 90° corner arcs & badges for every point
+      SWING_ANGLES_DATA.forEach((item) => {
+        const rad = THREE.MathUtils.degToRad(item.deg);
+        const visualR = Math.max(0.75, Math.min(2.1, item.radiusMm / 420));
+        const dx = Math.sin(rad);
+        const dz = -Math.cos(rad);
+        const centerPt = new THREE.Vector3(0, item.y, 0);
+        const tipPt = new THREE.Vector3(dx * visualR, item.y, dz * visualR);
+
+        // 1) Amber straight swing-radius dimension line with end ticks
+        const lineGeo = new THREE.BufferGeometry().setFromPoints([centerPt, tipPt]);
+        const lineMat = new THREE.LineBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.9 });
+        const swingLine = new THREE.Line(lineGeo, lineMat);
+        swingGroup.add(swingLine);
+
+        // 2) Dashed cyan radial swing arc (90° sweep from header centerline)
+        const arcPts = [];
+        const arcSegs = 20;
+        for (let i = 0; i <= arcSegs; i++) {
+          const a = rad - Math.PI / 4 + (Math.PI / 2) * (i / arcSegs);
+          arcPts.push(new THREE.Vector3(Math.sin(a) * visualR, item.y, -Math.cos(a) * visualR));
+        }
+        const arcGeo = new THREE.BufferGeometry().setFromPoints(arcPts);
+        const arcMat = new THREE.LineDashedMaterial({
+          color: 0x22d3ee,
+          dashSize: 0.1,
+          gapSize: 0.06,
+          transparent: true,
+          opacity: 0.85
+        });
+        const swingArc = new THREE.Line(arcGeo, arcMat);
+        swingArc.computeLineDistances();
+        swingGroup.add(swingArc);
+
+        // 3) 3D 90° corner angle marker right at the tee/branch junction
+        const cSize = 0.22;
+        const cornerPts = [
+          new THREE.Vector3(0, item.y + cSize, 0),
+          new THREE.Vector3(dx * cSize, item.y + cSize, dz * cSize),
+          new THREE.Vector3(dx * cSize, item.y, dz * cSize)
+        ];
+        const cornerGeo = new THREE.BufferGeometry().setFromPoints(cornerPts);
+        const cornerMat = new THREE.LineBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.95 });
+        const cornerArc = new THREE.Line(cornerGeo, cornerMat);
+        anglesGroup.add(cornerArc);
+
+        // 4) Always-facing HTML badge with Thai labels
+        const badge = document.createElement('div');
+        badge.className = 'swing-point-badge';
+        badge.innerHTML = `<span class="sw-pt">${item.pt}</span> <span class="text-slate-300">EL${item.el}</span><br><span class="sw-dist">สวิง ${item.swing} mm</span> • <span class="sw-deg">${item.dir} ${item.deg}° (${item.joint})</span>`;
+        const labelContainer = document.getElementById('labels-container') || document.body;
+        labelContainer.appendChild(badge);
+        htmlLabels.push({
+          element: badge,
+          position: tipPt.clone().add(new THREE.Vector3(dx * 0.2, 0.12, dz * 0.2)),
+          type: 'swing'
+        });
+
+        swingHighlightMap.set(item.id, { swingLine, swingArc, cornerArc, badge, targetPos: tipPt, centerPt, item });
+      });
+
+      // Populate interactive sidebar table ('ระยะสวิง & องศา')
+      const tbody = document.getElementById('swing-angles-tbody');
+      if (tbody) {
+        tbody.innerHTML = '';
+        SWING_ANGLES_DATA.forEach((item) => {
+          const tr = document.createElement('tr');
+          tr.dataset.swId = item.id;
+          tr.className = 'cursor-pointer hover:bg-slate-800/80 transition';
+          tr.innerHTML = `
+            <td class="p-1.5 font-bold text-cyan-300">${item.pt}</td>
+            <td class="p-1.5 text-slate-300">${item.el}</td>
+            <td class="p-1.5 text-right font-semibold text-amber-300">${item.swing}</td>
+            <td class="p-1.5 text-emerald-300">${item.dir} ${item.deg}°</td>
+            <td class="p-1.5 text-center text-slate-200">${item.joint}</td>
+          `;
+          tr.addEventListener('click', () => focusSwingPoint(item.id));
+          tbody.appendChild(tr);
+        });
+      }
+
+      // Bind Compass Ring toggle button
+      const compassBtn = document.getElementById('btn-toggle-compass');
+      if (compassBtn) {
+        compassBtn.addEventListener('click', () => {
+          state.showCompass = !state.showCompass;
+          compassGroup.visible = state.showCompass;
+          compassBtn.classList.toggle('active', state.showCompass);
+        });
+      }
+
+      function focusSwingPoint(id) {
+        activeSwingId = id;
+        const entry = swingHighlightMap.get(id);
+        if (!entry) return;
+
+        // Reset previous highlights
+        swingHighlightMap.forEach((obj, k) => {
+          const isSel = k === id;
+          obj.swingLine.material.color.setHex(isSel ? 0x38bdf8 : 0xfbbf24);
+          obj.swingArc.material.color.setHex(isSel ? 0xfbbf24 : 0x22d3ee);
+          obj.cornerArc.material.color.setHex(isSel ? 0xf43f5e : 0x34d399);
+          obj.badge.style.borderColor = isSel ? '#fbbf24' : 'rgba(34, 211, 238, 0.75)';
+          obj.badge.style.transform = isSel ? 'scale(1.08)' : 'scale(1)';
+        });
+
+        // Update active row styling
+        document.querySelectorAll('#swing-angles-tbody tr').forEach((r) => {
+          r.classList.toggle('swing-row-active', r.dataset.swId === id);
+        });
+
+        // Smooth camera focus on branch
+        const { centerPt, targetPos, item } = entry;
+        controls.target.copy(centerPt.clone().lerp(targetPos, 0.45));
+        camera.position.set(targetPos.x + 3.8, targetPos.y + 2.2, targetPos.z + 3.8);
+        controls.update();
+
+        // Show compact info card
+        const card = document.getElementById('swing-info-card');
+        if (card) {
+          card.classList.remove('hidden');
+          document.getElementById('sw-card-title').textContent = `${item.pt} — ${item.name}`;
+          document.getElementById('sw-card-weld').textContent = item.weld;
+          document.getElementById('sw-card-coords').textContent = `E: ${item.e} | N: ${item.n} | EL: ${item.el}`;
+          document.getElementById('sw-card-detail').textContent = `ระยะสวิง: ${item.swing} mm • ทิศ/องศา: ${item.dir} ${item.deg}° • มุมต่อ: ${item.joint}`;
+        }
+      }
+    })();
+
+    // Start animation loop
+<!-- ... existing code ... -->
